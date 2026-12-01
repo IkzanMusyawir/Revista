@@ -6,6 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
+import { classifySentiment as runNaiveBayes } from './lib/sentiment.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -147,77 +148,9 @@ async function requireAuth(req, res, next) {
 }
 
 // ================= MULTINOMIAL NAIVE BAYES SENTIMENT CLASSIFIER =================
-// Model dilatih dari korpus UMKM + Mendeley rk8pjbghct.2 + SEACrowd/id_abusive (lihat metadata model)
 const modelPath = path.join(__dirname, 'src/data/sentimentModel.json');
 const nbModel = JSON.parse(fs.readFileSync(modelPath, 'utf8'));
-
-const nbStopwords = new Set([
-  'yang', 'di', 'ke', 'dari', 'ini', 'itu', 'dan', 'atau', 'untuk', 'pada', 'dengan',
-  'adalah', 'karena', 'tapi', 'pun', 'juga', 'hanya', 'saja', 'lagi', 'sudah', 'akan',
-  'bisa', 'ada', 'tidak', 'bukan', 'jangan', 'belum', 'apa', 'saya', 'aku', 'kami',
-  'kita', 'kamu', 'anda', 'dia', 'mereka', 'nya', 'ku', 'mu', 'ya', 'kan', 'deh',
-  'dong', 'nih', 'tuh', 'sih', 'kok', 'lah'
-]);
-
-function nbTokenize(str) {
-  return (str || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !nbStopwords.has(w));
-}
-
-// Fungsi Prediksi Naive Bayes (Log-Likelihood dengan Laplace Smoothing Add-1)
-function classifySentiment(text, rating = 5) {
-  const tokens = nbTokenize(text);
-  const knownTokens = tokens.filter((t) => nbModel.words[t]);
-
-  // Jika teks tidak mengandung kata bersentimen (atau hanya simbol/spasi), gunakan bintang sebagai prior
-  if (knownTokens.length === 0) {
-    if (rating >= 4) return { sentiment: 'Positif', confidence: 95 };
-    if (rating <= 2) return { sentiment: 'Negatif', confidence: 95 };
-    return { sentiment: 'Netral', confidence: 85 };
-  }
-
-  // Hitung Posterior Log-Probability P(Class | Text) ∝ log P(Class) + Σ log P(word | Class)
-  const classes = ['Positif', 'Negatif', 'Netral'];
-  const logScores = {};
-
-  classes.forEach((c) => {
-    let logProb = Math.log(nbModel.docCounts[c] / nbModel.totalDocs);
-    const key = c === 'Positif' ? 'p' : c === 'Negatif' ? 'n' : 'm';
-    const totalW = nbModel.totalWords[c];
-
-    knownTokens.forEach((t) => {
-      const count = nbModel.words[t][key] || 0;
-      // Laplace Smoothing Add-1
-      logProb += Math.log((count + 1) / (totalW + nbModel.vocabSize));
-    });
-    logScores[c] = logProb;
-  });
-
-  // Argmax: Ambil kelas dengan probabilitas log-likelihood tertinggi
-  let bestClass = 'Netral';
-  let maxScore = -Infinity;
-  classes.forEach((c) => {
-    if (logScores[c] > maxScore) {
-      maxScore = logScores[c];
-      bestClass = c;
-    }
-  });
-
-  // Softmax normalization untuk persentase confidence score
-  const expScores = {};
-  let expSum = 0;
-  classes.forEach((c) => {
-    const exp = Math.exp(logScores[c] - maxScore);
-    expScores[c] = exp;
-    expSum += exp;
-  });
-
-  const confidence = Math.min(99, Math.max(70, Math.round((expScores[bestClass] / expSum) * 100)));
-  return { sentiment: bestClass, confidence };
-}
+const classifySentiment = (text, rating = 5) => runNaiveBayes(text, rating, nbModel);
 
 // 1. LOGIN PEMILIK TOKO ATAU ADMIN
 app.post('/api/auth/login', async (req, res) => {
