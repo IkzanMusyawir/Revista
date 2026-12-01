@@ -71,6 +71,10 @@ const abusiveRecords = loadRecords('id_abusive_three_labels.csv', (cols) => {
   return cols[1] ? { text: cols[1], sentiment: 'Negatif', weight: 0.15 } : null;
 });
 
+if (!mendeleyRecords.length || !abusiveRecords.length) {
+  throw new Error('Dataset belum ada di folder datasets/. Model produksi sudah terlatih di src/data/sentimentModel.json — jangan menjalankan train tanpa kedua CSV.');
+}
+
 const umkmDomainCorpus = [
   { sentiment: 'Positif', text: 'pelayanan sangat ramah ramah cepat cekatan sopan barista kasir baik baik senyum menyambut' },
   { sentiment: 'Positif', text: 'tempat bersih bersih rapi wangi sejuk adem nyaman banget nongkrong nugas santai' },
