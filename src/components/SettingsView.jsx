@@ -18,9 +18,9 @@ export default function SettingsView({ currentStore, token, onUpdateStore }) {
   const [name, setName] = useState(currentStore.name || '');
   const [category, setCategory] = useState(currentStore.category || 'Food & Beverage');
   const [owner, setOwner] = useState(currentStore.owner || '');
-  const [phone, setPhone] = useState(currentStore.phone || '0812-8899-1020');
+  const [phone, setPhone] = useState(currentStore.phone || '');
   const [address, setAddress] = useState(currentStore.address || '');
-  const [wifiName, setWifiName] = useState(currentStore.wifiName || 'REVISTA-HighSpeed');
+  const [wifiName, setWifiName] = useState(currentStore.wifiName || '');
 
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState(null);
@@ -37,7 +37,7 @@ export default function SettingsView({ currentStore, token, onUpdateStore }) {
       owner,
       phone,
       address,
-      tableCount: parseInt(tableCount, 10) || 20,
+      tableCount: currentStore.tableCount || 0,
       wifiName
     };
 
@@ -88,7 +88,9 @@ export default function SettingsView({ currentStore, token, onUpdateStore }) {
             ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' 
             : 'bg-rose-50 text-rose-800 border-rose-200'
         }`}>
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          {message.type === 'success'
+            ? <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
           <span>{message.text}</span>
         </div>
       )}
